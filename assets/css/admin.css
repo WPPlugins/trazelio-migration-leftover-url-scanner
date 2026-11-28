@@ -1,0 +1,204 @@
+/* Trazelio admin screen */
+
+.trazelio .trazelio-intro {
+	max-width: 780px;
+	font-size: 14px;
+}
+
+.trazelio .notice.inline {
+	margin: 12px 0;
+}
+
+.trazelio-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 12px;
+	margin: 16px 0;
+}
+
+.trazelio-progress {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.trazelio-progress progress,
+.trazelio-preview progress {
+	width: 220px;
+	max-width: 100%;
+}
+
+.trazelio-meta,
+.trazelio .description {
+	color: #646970;
+}
+
+.trazelio-empty {
+	padding: 24px;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	max-width: 780px;
+}
+
+.trazelio-clean {
+	border-left: 4px solid #00a32a;
+}
+
+.trazelio-results td {
+	vertical-align: top;
+}
+
+.trazelio-results td:nth-child(2) {
+	max-width: 420px;
+}
+
+.trazelio-key {
+	word-break: break-all;
+	font-size: 14px;
+}
+
+.trazelio-sample code {
+	display: inline-block;
+	max-width: 100%;
+	margin-top: 4px;
+	font-size: 12px;
+	word-break: break-all;
+}
+
+.trazelio-badge {
+	display: inline-block;
+	margin: 0 4px 4px 0;
+	padding: 2px 8px;
+	border-radius: 10px;
+	font-size: 12px;
+	line-height: 1.6;
+	white-space: nowrap;
+	background: #f0f0f1;
+	color: #1d2327;
+}
+
+.trazelio-badge-dev {
+	background: #fcf0f1;
+	color: #8a2424;
+}
+
+.trazelio-badge-staging {
+	background: #fcf9e8;
+	color: #614200;
+}
+
+.trazelio-badge-foreign {
+	background: #f0f6fc;
+	color: #0a4b78;
+}
+
+.trazelio-badge-insecure {
+	background: #fef1e8;
+	color: #7a3400;
+}
+
+.trazelio-badge-path {
+	background: #f6f7f7;
+	color: #3c434a;
+}
+
+.trazelio-badge-confirmed {
+	background: #edfaef;
+	color: #005c12;
+}
+
+.trazelio-chip {
+	display: inline-block;
+	margin: 0 4px 4px 0;
+	padding: 1px 6px;
+	border: 1px solid #dcdcde;
+	border-radius: 3px;
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+.trazelio-actions {
+	white-space: nowrap;
+}
+
+.trazelio-actions .button {
+	margin: 0 4px 4px 0;
+}
+
+.trazelio-detail > td {
+	background: #f6f7f7;
+}
+
+.trazelio-locations {
+	margin: 0;
+	max-height: 320px;
+	overflow: auto;
+}
+
+.trazelio-locations li {
+	margin-bottom: 6px;
+}
+
+.trazelio-preview h3 {
+	margin-top: 4px;
+}
+
+.trazelio-inline-list li {
+	display: inline-block;
+	margin-right: 16px;
+}
+
+.trazelio-examples {
+	margin: 12px 0;
+}
+
+.trazelio-examples code {
+	font-size: 12px;
+	word-break: break-all;
+}
+
+.trazelio-confirm {
+	display: block;
+	margin: 12px 0;
+	font-weight: 600;
+}
+
+.trazelio-buttons .button {
+	margin-right: 8px;
+}
+
+.trazelio-section {
+	margin-top: 28px;
+}
+
+details.trazelio-section > summary {
+	cursor: pointer;
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.trazelio-legend dt {
+	margin-top: 10px;
+}
+
+.trazelio-legend dd {
+	margin-left: 0;
+	color: #50575e;
+}
+
+@media screen and (max-width: 782px) {
+	.trazelio-results thead {
+		display: none;
+	}
+
+	.trazelio-results tr,
+	.trazelio-results td {
+		display: block;
+		width: auto;
+	}
+
+	.trazelio-actions {
+		white-space: normal;
+	}
+}
