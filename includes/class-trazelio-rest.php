@@ -431,7 +431,7 @@ class Trazelio_Rest {
 	private static function find_item( $id ) {
 		$state = Trazelio_Scanner::get_state();
 		if ( ! isset( $state['items'][ $id ] ) ) {
-			return new WP_Error( 'trazelio_no_item', __( 'This finding is no longer in the scan results. Run a new scan.', 'trazelio' ), array( 'status' => 404 ) );
+			return new WP_Error( 'trazelio_no_item', __( 'This finding is no longer in the scan results. Run a new scan.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 404 ) );
 		}
 		return $state['items'][ $id ];
 	}

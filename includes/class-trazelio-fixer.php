@@ -51,7 +51,9 @@ class Trazelio_Fixer {
 	public static function install_table() {
 		global $wpdb;
 
-		require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		if ( ! function_exists( 'dbDelta' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+		}
 
 		$table   = self::table();
 		$charset = $wpdb->get_charset_collate();
@@ -137,7 +139,7 @@ class Trazelio_Fixer {
 	 */
 	public static function plan_for( array $item ) {
 		if ( 'path' === $item['type'] ) {
-			return new WP_Error( 'trazelio_not_fixable', __( 'Server paths are reported only. Update them in the settings of the plugin that stored them.', 'trazelio' ), array( 'status' => 400 ) );
+			return new WP_Error( 'trazelio_not_fixable', __( 'Server paths are reported only. Update them in the settings of the plugin that stored them.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 400 ) );
 		}
 
 		if ( 'insecure' === $item['type'] ) {
@@ -154,12 +156,55 @@ class Trazelio_Fixer {
 		$host   = wp_parse_url( $home, PHP_URL_HOST );
 		$port   = wp_parse_url( $home, PHP_URL_PORT );
 
+		// When the old site lived in another folder (http://localhost/mysite), that folder is
+		// replaced too. Without clear evidence of the old folder, paths are left as they are.
+		$from_path = self::detect_old_path( $item['key'] );
+		$to_path   = null === $from_path ? '' : Trazelio_Replacer::clean_path( (string) wp_parse_url( $home, PHP_URL_PATH ) );
+
 		return array(
 			'from'        => $item['key'],
 			'to_scheme'   => $scheme ? $scheme : 'https',
 			'to_host'     => $host . ( $port ? ':' . $port : '' ),
 			'only_scheme' => '',
+			'from_path'   => null === $from_path ? '' : $from_path,
+			'to_path'     => $to_path,
 		);
+	}
+
+	/**
+	 * Finds the folder an old site lived in, from links to its wp-content, wp-includes or
+	 * wp-json folders. Returns "" for the root, or null when no such link is found.
+	 *
+	 * @param string $host Old host, with port when it had one.
+	 * @return string|null
+	 */
+	public static function detect_old_path( $host ) {
+		global $wpdb;
+
+		$like    = '%' . $wpdb->esc_like( '//' . $host . '/' ) . '%';
+		$samples = array_merge(
+			(array) $wpdb->get_col( $wpdb->prepare( "SELECT post_content FROM {$wpdb->posts} WHERE post_content LIKE %s LIMIT 20", $like ) ),
+			(array) $wpdb->get_col( $wpdb->prepare( "SELECT meta_value FROM {$wpdb->postmeta} WHERE meta_value LIKE %s LIMIT 20", $like ) ),
+			(array) $wpdb->get_col( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_value LIKE %s LIMIT 20", $like ) )
+		);
+
+		$votes = array();
+		$regex = '~//' . preg_quote( $host, '~' ) . '((?:/[A-Za-z0-9._\-]+)*?)/(?:wp-content|wp-includes|wp-json)/~i';
+		foreach ( $samples as $sample ) {
+			$sample = str_replace( '\\/', '/', (string) $sample );
+			if ( preg_match_all( $regex, $sample, $m ) ) {
+				foreach ( $m[1] as $path ) {
+					$path           = strtolower( $path );
+					$votes[ $path ] = isset( $votes[ $path ] ) ? $votes[ $path ] + 1 : 1;
+				}
+			}
+		}
+
+		if ( ! $votes ) {
+			return null;
+		}
+		arsort( $votes );
+		return (string) key( $votes );
 	}
 
 	/**
@@ -170,6 +215,8 @@ class Trazelio_Fixer {
 	 * @return array|WP_Error
 	 */
 	public static function start( array $item, $mode ) {
+		Trazelio_Plugin::maybe_upgrade();
+
 		$plan = self::plan_for( $item );
 		if ( is_wp_error( $plan ) ) {
 			return $plan;
@@ -178,7 +225,7 @@ class Trazelio_Fixer {
 		if ( 'apply' === $mode ) {
 			foreach ( self::get_runs() as $run ) {
 				if ( 'apply' === $run['mode'] && in_array( $run['status'], array( 'running', 'rolling_back' ), true ) && ( time() - $run['updated'] ) < self::STALE_AFTER ) {
-					return new WP_Error( 'trazelio_busy', __( 'Another fix or rollback is still running. Wait for it to finish.', 'trazelio' ), array( 'status' => 409 ) );
+					return new WP_Error( 'trazelio_busy', __( 'Another fix or rollback is still running. Wait for it to finish.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 409 ) );
 				}
 			}
 		}
@@ -223,7 +270,7 @@ class Trazelio_Fixer {
 
 		$run = self::get_run( $run_id );
 		if ( ! $run ) {
-			return new WP_Error( 'trazelio_no_run', __( 'This fix no longer exists.', 'trazelio' ), array( 'status' => 404 ) );
+			return new WP_Error( 'trazelio_no_run', __( 'This fix no longer exists.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 404 ) );
 		}
 		if ( 'running' !== $run['status'] ) {
 			return $run;
@@ -235,7 +282,14 @@ class Trazelio_Fixer {
 		}
 
 		$plan     = $run['plan'];
-		$replacer = new Trazelio_Replacer( $plan['from'], $plan['to_scheme'], $plan['to_host'], $plan['only_scheme'] );
+		$replacer = new Trazelio_Replacer(
+			$plan['from'],
+			$plan['to_scheme'],
+			$plan['to_host'],
+			$plan['only_scheme'],
+			isset( $plan['from_path'] ) ? $plan['from_path'] : '',
+			isset( $plan['to_path'] ) ? $plan['to_path'] : ''
+		);
 		$source   = $sources[ $run['source'] ];
 		$rows     = Trazelio_Sources::fetch( $source, $run['cursor'], self::BATCH, $plan['from'] );
 
@@ -275,7 +329,11 @@ class Trazelio_Fixer {
 					);
 
 					// Never change a value that could not be backed up.
-					if ( ! $saved || ! Trazelio_Sources::write_raw( $source, $row['id'], $field, $new ) ) {
+					$written = $saved && Trazelio_Sources::write_raw( $source, $row['id'], $field, $new );
+					if ( $saved && ! $written ) {
+						$wpdb->delete( self::table(), array( 'id' => (int) $wpdb->insert_id ), array( '%d' ) );
+					}
+					if ( ! $written ) {
 						if ( count( $run['skipped'] ) < 50 ) {
 							$run['skipped'][] = $row['label'];
 						}
@@ -325,7 +383,8 @@ class Trazelio_Fixer {
 		$run['finished'] = time();
 		self::save_run( $run );
 
-		if ( 'apply' === $run['mode'] ) {
+		// A finding disappears only when every value was fixed. Skipped values keep it listed.
+		if ( 'apply' === $run['mode'] && empty( $run['skipped'] ) ) {
 			Trazelio_Scanner::forget( $run['item'] );
 		}
 		return $run;
@@ -342,10 +401,10 @@ class Trazelio_Fixer {
 
 		$run = self::get_run( $run_id );
 		if ( ! $run || 'apply' !== $run['mode'] ) {
-			return new WP_Error( 'trazelio_no_run', __( 'This fix no longer exists.', 'trazelio' ), array( 'status' => 404 ) );
+			return new WP_Error( 'trazelio_no_run', __( 'This fix no longer exists.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 404 ) );
 		}
 		if ( 'running' === $run['status'] && ( time() - $run['updated'] ) < self::STALE_AFTER ) {
-			return new WP_Error( 'trazelio_busy', __( 'This fix is still running. Wait for it to finish before rolling it back.', 'trazelio' ), array( 'status' => 409 ) );
+			return new WP_Error( 'trazelio_busy', __( 'This fix is still running. Wait for it to finish before rolling it back.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 409 ) );
 		}
 		if ( 'rolled_back' === $run['status'] ) {
 			return $run;
@@ -359,8 +418,13 @@ class Trazelio_Fixer {
 			$run['backup_pos'] = (int) $backup->id;
 			$current           = Trazelio_Sources::get_raw( $backup->source, (int) $backup->object_id, $backup->field );
 
-			if ( null !== $current && md5( $current ) === $backup->new_hash ) {
-				Trazelio_Sources::write_raw( $backup->source, (int) $backup->object_id, $backup->field, $backup->original_value );
+			$restored = null !== $current && md5( $current ) === $backup->new_hash
+				&& Trazelio_Sources::write_raw( $backup->source, (int) $backup->object_id, $backup->field, $backup->original_value );
+
+			if ( $restored ) {
+				// Only a restored value loses its backup. Values that were edited again after the
+				// fix, or could not be written, keep theirs until the run is deleted.
+				$wpdb->delete( $table, array( 'id' => (int) $backup->id ), array( '%d' ) );
 				++$run['restored'];
 			} elseif ( count( $run['conflicts'] ) < 50 ) {
 				$run['conflicts'][] = $backup->label;
@@ -369,7 +433,6 @@ class Trazelio_Fixer {
 
 		if ( count( (array) $backups ) < self::BATCH ) {
 			$run['status'] = 'rolled_back';
-			$wpdb->delete( $table, array( 'run_id' => $run['id'] ), array( '%s' ) );
 		}
 
 		self::save_run( $run );
@@ -387,11 +450,11 @@ class Trazelio_Fixer {
 
 		$runs = self::get_runs();
 		if ( ! isset( $runs[ $run_id ] ) ) {
-			return new WP_Error( 'trazelio_no_run', __( 'This fix no longer exists.', 'trazelio' ), array( 'status' => 404 ) );
+			return new WP_Error( 'trazelio_no_run', __( 'This fix no longer exists.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 404 ) );
 		}
 		$run = $runs[ $run_id ];
 		if ( in_array( $run['status'], array( 'running', 'rolling_back' ), true ) && ( time() - $run['updated'] ) < self::STALE_AFTER ) {
-			return new WP_Error( 'trazelio_busy', __( 'This fix is still running.', 'trazelio' ), array( 'status' => 409 ) );
+			return new WP_Error( 'trazelio_busy', __( 'This fix is still running.', 'trazelio-migration-leftover-url-scanner' ), array( 'status' => 409 ) );
 		}
 
 		$wpdb->delete( self::table(), array( 'run_id' => $run_id ), array( '%s' ) );

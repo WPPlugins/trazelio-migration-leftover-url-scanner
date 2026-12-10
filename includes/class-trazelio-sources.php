@@ -35,10 +35,10 @@ class Trazelio_Sources {
 	 */
 	public static function label( $source ) {
 		$labels = array(
-			'posts'    => __( 'Post content', 'trazelio' ),
-			'postmeta' => __( 'Post meta', 'trazelio' ),
-			'termmeta' => __( 'Term meta', 'trazelio' ),
-			'options'  => __( 'Options', 'trazelio' ),
+			'posts'    => __( 'Post content', 'trazelio-migration-leftover-url-scanner' ),
+			'postmeta' => __( 'Post meta', 'trazelio-migration-leftover-url-scanner' ),
+			'termmeta' => __( 'Term meta', 'trazelio-migration-leftover-url-scanner' ),
+			'options'  => __( 'Options', 'trazelio-migration-leftover-url-scanner' ),
 		);
 		return isset( $labels[ $source ] ) ? $labels[ $source ] : $source;
 	}

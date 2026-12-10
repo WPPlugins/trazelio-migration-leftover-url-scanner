@@ -2,9 +2,9 @@
 Contributors: mujahidwp
 Tags: migration, search replace, mixed content, replace urls, localhost
 Requires at least: 6.2
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -91,10 +91,23 @@ The scan results, settings, fix history and backup table are deleted. Fixes that
 
 == Changelog ==
 
+= 1.0.1 =
+* Fixed: sites moved out of a subfolder (for example http://localhost/mysite to https://example.com) now get the old folder replaced too, so links no longer point to /mysite/ on the new domain.
+* Fixed: a rollback keeps the backups of values it could not restore, instead of deleting them.
+* Fixed: a finding stays in the list when some of its values were skipped during a fix.
+* Fixed: a URL at the end of a sentence ("see http://old.com.") is found and fixed.
+* Fixed: ftp:// and other non-web links on the old domain are left alone.
+* Fixed: on multisite, the domains of the other sites in the network are no longer reported as old domains.
+* Fixed: the backup table is created before the first fix, also from WP-CLI and after a network activation.
+* Changed: the text domain now matches the plugin slug, so translations from translate.wordpress.org load.
+
 = 1.0.0 =
 * Initial release.
 
 == Upgrade Notice ==
+
+= 1.0.1 =
+Fixes subfolder migrations, safer rollbacks and multisite domain detection. Recommended for all users.
 
 = 1.0.0 =
 Initial release.

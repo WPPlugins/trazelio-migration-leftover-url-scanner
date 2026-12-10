@@ -35,7 +35,22 @@ class Trazelio_Scanner {
 	 */
 	public static function detector() {
 		$hosts = array();
-		foreach ( array( home_url(), site_url() ) as $url ) {
+		$urls  = array( home_url(), site_url() );
+		if ( is_multisite() ) {
+			$site_ids = get_sites(
+				array(
+					'number' => 500,
+					'fields' => 'ids',
+				)
+			);
+			foreach ( $site_ids as $site_id ) {
+				$site = get_site( $site_id );
+				if ( $site ) {
+					$urls[] = 'https://' . $site->domain . $site->path;
+				}
+			}
+		}
+		foreach ( array_unique( $urls ) as $url ) {
 			$host = wp_parse_url( $url, PHP_URL_HOST );
 			$port = wp_parse_url( $url, PHP_URL_PORT );
 			if ( $host ) {

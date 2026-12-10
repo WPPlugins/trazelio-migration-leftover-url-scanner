@@ -29,8 +29,8 @@ class Trazelio_Admin {
 	 */
 	public static function menu() {
 		self::$hook = (string) add_management_page(
-			__( 'Trazelio – Migration Leftover URL Scanner', 'trazelio' ),
-			__( 'Trazelio', 'trazelio' ),
+			__( 'Trazelio – Migration Leftover URL Scanner', 'trazelio-migration-leftover-url-scanner' ),
+			__( 'Trazelio', 'trazelio-migration-leftover-url-scanner' ),
 			'manage_options',
 			self::SLUG,
 			array( __CLASS__, 'render' )
@@ -45,7 +45,7 @@ class Trazelio_Admin {
 	 */
 	public static function action_links( $links ) {
 		$url = admin_url( 'tools.php?page=' . self::SLUG );
-		array_unshift( $links, '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Scan', 'trazelio' ) . '</a>' );
+		array_unshift( $links, '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Scan', 'trazelio-migration-leftover-url-scanner' ) . '</a>' );
 		return $links;
 	}
 
@@ -61,7 +61,7 @@ class Trazelio_Admin {
 
 		wp_enqueue_style( 'trazelio-admin', TRAZELIO_URL . 'assets/css/admin.css', array(), TRAZELIO_VERSION );
 		wp_enqueue_script( 'trazelio-admin', TRAZELIO_URL . 'assets/js/admin.js', array( 'wp-api-fetch', 'wp-i18n' ), TRAZELIO_VERSION, true );
-		wp_set_script_translations( 'trazelio-admin', 'trazelio' );
+		wp_set_script_translations( 'trazelio-admin', 'trazelio-migration-leftover-url-scanner' );
 
 		$home   = home_url();
 		$config = array(
@@ -81,23 +81,23 @@ class Trazelio_Admin {
 		}
 		?>
 		<div class="wrap trazelio">
-			<h1><?php esc_html_e( 'Trazelio – Migration Leftover URL Scanner', 'trazelio' ); ?></h1>
+			<h1><?php esc_html_e( 'Trazelio – Migration Leftover URL Scanner', 'trazelio-migration-leftover-url-scanner' ); ?></h1>
 			<p class="trazelio-intro">
 				<?php
 				printf(
 					/* translators: %s: current site address. */
-					esc_html__( 'Finds addresses in your database that do not belong to %s: old domains, staging and localhost links, insecure http:// links and server paths from a previous host.', 'trazelio' ),
+					esc_html__( 'Finds addresses in your database that do not belong to %s: old domains, staging and localhost links, insecure http:// links and server paths from a previous host.', 'trazelio-migration-leftover-url-scanner' ),
 					'<code>' . esc_html( home_url() ) . '</code>'
 				);
 				?>
 			</p>
 			<div class="notice notice-warning inline">
-				<p><?php esc_html_e( 'Trazelio keeps its own backup of every value it changes, but always take a full database backup before applying a fix.', 'trazelio' ); ?></p>
+				<p><?php esc_html_e( 'Trazelio keeps its own backup of every value it changes, but always take a full database backup before applying a fix.', 'trazelio-migration-leftover-url-scanner' ); ?></p>
 			</div>
 			<div id="trazelio-app" aria-live="polite">
-				<p><?php esc_html_e( 'Loading…', 'trazelio' ); ?></p>
+				<p><?php esc_html_e( 'Loading…', 'trazelio-migration-leftover-url-scanner' ); ?></p>
 			</div>
-			<noscript><p><?php esc_html_e( 'Trazelio needs JavaScript to run.', 'trazelio' ); ?></p></noscript>
+			<noscript><p><?php esc_html_e( 'Trazelio needs JavaScript to run.', 'trazelio-migration-leftover-url-scanner' ); ?></p></noscript>
 		</div>
 		<?php
 	}
